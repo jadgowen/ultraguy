@@ -4,7 +4,7 @@
 //
 // Builds (typecheck + tests + Vite), then pushes dist/ as the only commit on
 // the `gh-pages` branch of `origin`. Pages serves that branch at
-// https://<user>.github.io/<repo>/.
+// https://play.ultraguy.net/.
 
 import { execSync } from 'node:child_process';
 import { cpSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
@@ -24,6 +24,7 @@ try {
   run('git rm -rf --quiet .', dir);
   cpSync(join(root, 'dist'), dir, { recursive: true });
   writeFileSync(join(dir, '.nojekyll'), ''); // serve files as-is
+  writeFileSync(join(dir, 'CNAME'), 'play.ultraguy.net\n'); // keeps the game at its own address
   run('git add -A', dir);
   const rev = execSync('git rev-parse --short HEAD', { cwd: root }).toString().trim();
   run(`git commit --quiet -m "Deploy ${rev}"`, dir);

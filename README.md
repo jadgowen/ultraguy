@@ -326,7 +326,7 @@ edges. Pressing a physical key hides them again. Ultra Arena swaps in a shooter 
 `Controls.stick()` / `Controls.look()` carry the analog stick and look drag). The logic is in `src/touch.ts`.
 
 ## Deploy
-Live at https://jadgowen.github.io/ultraguy/. `npm run deploy` builds (typecheck, tests, Vite) and
+Live at https://play.ultraguy.net/. `npm run deploy` builds (typecheck, tests, Vite) and
 force-pushes `dist/` to the `gh-pages` branch, which GitHub Pages serves.
 
 ## Tests
