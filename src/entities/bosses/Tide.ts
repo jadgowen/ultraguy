@@ -9,7 +9,7 @@ import { BossFx } from './bossFx';
 type Mode = 'rise' | 'cruise' | 'aim' | 'dash' | 'bubbles' | 'dive' | 'geyser' | 'ring';
 
 /** Tide is drawn at twice his sprite's size: a leviathan, as big as he is in his own game. */
-const SCALE = 2;
+export const SCALE = 2;
 
 /**
  * TIDE (Reef). Weak to Spark Ring. Swims after the intro.

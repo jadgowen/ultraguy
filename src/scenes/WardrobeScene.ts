@@ -31,7 +31,7 @@ export class WardrobeScene extends MenuScene {
   create(): void {
     this.initMenu();
     wearSavedSkin();
-    this.backdrop('city', 0.7);
+    this.shopBackdrop();
     this.backKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.BACKSPACE);
     const small = { fontFamily: FONT, fontSize: '8px', color: '#8a8fa8' };
     pixelText(this, VIEW_W / 2, 10, "RIVET'S PAINT SHOP", { fontFamily: FONT, fontSize: '12px', color: '#4ab8a8', stroke: '#000000' }).setOrigin(0.5, 0);

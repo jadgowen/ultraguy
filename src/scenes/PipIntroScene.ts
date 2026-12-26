@@ -41,35 +41,32 @@ export class PipIntroScene extends MenuScene {
     this.initMenu();
     wearSavedSkin();
     makePipBits(this);
-    this.backdrop('city', 0.7);
+    this.add.image(0, 0, 'shop_room').setOrigin(0).setDepth(-20);
     playMusic(this, 'shop');
     this.phase = 'rattle';
     this.t = 0;
     this.bits = [];
     this.story = null;
     this.talking = false;
-    pixelText(this, VIEW_W / 2, 12, "RIVET'S PARTS & PROVISIONS", { fontFamily: FONT, fontSize: '12px', color: '#4ab8a8', stroke: '#000000' }).setOrigin(0.5, 0);
-    // The shop floor.
-    const floor = this.add.graphics();
-    floor.fillStyle(0x2a2a40).fillRect(0, 186, VIEW_W, VIEW_H - 186);
-    floor.fillStyle(0x4a4e68).fillRect(0, 186, VIEW_W, 2);
-    for (let x = 0; x < VIEW_W; x += 24) floor.fillStyle(0x22223a).fillRect(x, 190, 1, VIEW_H - 190);
-    this.rivet = this.add.image(96, 152, 'rivet0').setOrigin(0.5, 1).setScale(2);
-    this.add.image(16, 146, 'shop_counter').setOrigin(0, 0);
+    pixelText(this, 106, 9, "RIVET'S PARTS & PROVISIONS", { fontFamily: FONT, fontSize: '8px', color: '#fff1e0' }).setOrigin(0.5, 0);
+    // Rivet behind his counter (as in the shop).
+    this.rivet = this.add.image(58, 186, 'rivet0').setOrigin(0.5, 1);
+    this.add.image(4, 168, 'shop_counter2').setOrigin(0, 0);
+    pixelText(this, 106, 198, 'OPEN', { fontFamily: FONT, fontSize: '8px', color: '#fff1e0' }).setOrigin(0.5, 0);
     // The crate on the counter, stenciled for the hero.
     const g = this.add.graphics();
-    g.fillStyle(0x1a1428).fillRect(136, 122, 30, 24);
-    g.fillStyle(0x9a6a3a).fillRect(137, 123, 28, 22);
-    g.fillStyle(0xc89a5a).fillRect(137, 123, 28, 2);
-    g.fillStyle(0x6a4422).fillRect(137, 133, 28, 1).fillRect(150, 123, 2, 22);
-    pixelText(this, 151, 136, 'U.G.', { fontFamily: FONT, fontSize: '8px', color: '#3a2412' }).setOrigin(0.5, 0.5);
-    this.lid = this.add.rectangle(151, 121, 32, 4, 0xc89a5a).setStrokeStyle(1, 0x1a1428);
-    this.hero = this.add.image(330, 187, heroTexture('buster'), heroFrames(this).idle).setOrigin(0.5, 1).setScale(2).setFlipX(true);
+    g.fillStyle(0x1a1428).fillRect(120, 158, 30, 24);
+    g.fillStyle(0x9a6a3a).fillRect(121, 159, 28, 22);
+    g.fillStyle(0xc89a5a).fillRect(121, 159, 28, 2);
+    g.fillStyle(0x6a4422).fillRect(121, 169, 28, 1).fillRect(134, 159, 2, 22);
+    pixelText(this, 135, 172, 'U.G.', { fontFamily: FONT, fontSize: '8px', color: '#3a2412' }).setOrigin(0.5, 0.5);
+    this.lid = this.add.rectangle(135, 157, 32, 4, 0xc89a5a).setStrokeStyle(1, 0x1a1428);
+    this.hero = this.add.image(330, 206, heroTexture('buster'), heroFrames(this).idle).setOrigin(0.5, 1).setScale(2).setFlipX(true);
     const save = loadSave();
-    this.pip = this.add.image(151, 132, pipTexture(this, save.pipShell, save.pipPaint, 0)).setScale(2).setVisible(false).setDepth(5);
-    this.pupil = this.add.image(151, 132, 'pip_pupil').setScale(2).setVisible(false).setDepth(5.1);
-    this.px = 151;
-    this.py = 132;
+    this.pip = this.add.image(135, 168, pipTexture(this, save.pipShell, save.pipPaint, 0)).setScale(2).setVisible(false).setDepth(5);
+    this.pupil = this.add.image(135, 168, 'pip_pupil').setScale(2).setVisible(false).setDepth(5.1);
+    this.px = 135;
+    this.py = 168;
     this.vx = this.vy = 0;
     pixelText(this, VIEW_W / 2, VIEW_H - 10, 'Z / ENTER: next', { fontFamily: FONT, fontSize: '8px', color: '#8a8fa8' }).setOrigin(0.5, 0);
   }
@@ -92,13 +89,13 @@ export class PipIntroScene extends MenuScene {
     if (this.phase === 'rattle') {
       // The crate rattles (harder and harder), with a muffled beep or two.
       const k = Math.min(1, f / 70);
-      this.lid.setPosition(151 + (f % 4 < 2 ? 1 : -1) * k * 2, 121 - (f % 6 < 3 ? k * 2 : 0));
+      this.lid.setPosition(135 + (f % 4 < 2 ? 1 : -1) * k * 2, 157 - (f % 6 < 3 ? k * 2 : 0));
       if (f === 25 || f === 50) sfx.pip_chirp();
       if (f >= 80) {
         this.phase = 'pop';
         this.t = 0;
         sfx.pip_trill();
-        this.spark(151, 120, 18, 2.5);
+        this.spark(135, 156, 18, 2.5);
         this.pip.setVisible(true);
         this.pupil.setVisible(true);
         this.vy = -5;
@@ -170,14 +167,14 @@ export class PipIntroScene extends MenuScene {
     this.story = dialogue(
       this,
       [
-        { name: 'RIVET', text: "Hey, hero! Saw you flatten that robot master. Look what I've been tinkering on.", portrait: rivet, voice: 'pip_intro1', color: teal },
-        { name: 'RIVET', text: 'Meet PIP! It has a lamp for the dark, and I can bolt on more gadgets if you bring me bolts.', portrait: rivet, voice: 'pip_intro2', color: teal },
+        { name: 'RIVET', text: "UltraGuy! You took down a robot master. I used to keep those machines running... before they turned.", portrait: rivet, voice: 'pip_intro1', color: teal },
+        { name: 'RIVET', text: "So I built one for our side. Meet PIP! A lamp for the dark, and room for more gadgets if you bring me bolts.", portrait: rivet, voice: 'pip_intro2', color: teal },
         { name: 'PIP', text: 'Bweep! Bwee-dee-boop!', portrait: pip, color: 0x5ef0c8, onOpen: () => {
           sfx.pip_trill();
           this.spark(this.px, this.py, 10, 2);
           this.vy -= 3;
         } },
-        { name: 'RIVET', text: 'Ha! It likes you. Go on, take it along. Come see me for upgrades, sugar!', portrait: rivet, voice: 'pip_intro3', color: teal },
+        { name: 'RIVET', text: 'Ha! It likes you. Take it along, and come see me for upgrades.', portrait: rivet, voice: 'pip_intro3', color: teal },
       ],
       () => this.controls.justPressed('jump') || this.controls.justPressed('start'),
       () => {

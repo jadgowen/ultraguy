@@ -48,7 +48,7 @@ export class PipScene extends MenuScene {
   create(): void {
     this.initMenu();
     makePipBits(this);
-    this.backdrop('city', 0.7);
+    this.shopBackdrop();
     this.backKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.BACKSPACE);
     this.tab = 0;
     this.pick = 0;

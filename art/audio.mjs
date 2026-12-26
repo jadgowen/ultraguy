@@ -61,7 +61,10 @@ const MUSIC16 = {
   climb: 'Desperate climbing theme up a giant jungle tree, thorny vines rising below, driving tribal drums, urgent ascending melody, loopable',
 };
 
-/** Spoken lines: [voice id, text]. Played with the dialogue boxes. */
+/** TIDE speaks slow and cold (less stable, more style: a low, menacing read). */
+const TIDE_TONE = { stability: 0.3, similarity_boost: 0.85, style: 0.55 };
+
+/** Spoken lines: [voice id, text, voice settings?]. Played with the dialogue boxes. */
 const VOICE = {
   anvil_challenge: ['VR6AewLTigWG4xSOukaG', "Think you can walk into my forge? Then break through my wall first. Every brick I lay, I lay twice as hard!"],
   anvil_wins: ['VR6AewLTigWG4xSOukaG', "Hammered flat. Back to the anvil with you."],
@@ -75,9 +78,9 @@ const VOICE = {
   gale_challenge: ['XB0fDUnXU5powFXDhCwa', "Up here, the wind decides who flies. Let's see if it decides for you!"],
   gale_wins: ['XB0fDUnXU5powFXDhCwa', "Grounded. Try flapping harder."],
   gale_loses: ['XB0fDUnXU5powFXDhCwa', "You rode my storm... and won. Impressive."],
-  tide_challenge: ['cgSgspJ2msm6clMCkdW9', "Down in my trench, the light gives out long before the bottom. Dive, sweetie... if you dare."],
-  tide_wins: ['cgSgspJ2msm6clMCkdW9', "Swallowed by the deep. Nobody reaches my floor, sweetie."],
-  tide_loses: ['cgSgspJ2msm6clMCkdW9', "You made the bottom... and I'm stuck in the vent. Not one word."],
+  tide_challenge: ['onwK4e9ZLuTAKqWW03F9', "My trench drinks the light long before the bottom. Dive... I will be waiting in the dark.", TIDE_TONE],
+  tide_wins: ['onwK4e9ZLuTAKqWW03F9', "The deep keeps what it catches. Sleep now, little light.", TIDE_TONE],
+  tide_loses: ['onwK4e9ZLuTAKqWW03F9', "You touched my floor... and lived. The deep will remember you.", TIDE_TONE],
   mantis_challenge: ['SOYHLrjzK2X1ezoPC6cr', 'Cross my pond to reach me. Fill all three lily pads... and do not land where I wait.'],
   mantis_wins: ['SOYHLrjzK2X1ezoPC6cr', 'The pond keeps what it catches.'],
   mantis_loses: ['SOYHLrjzK2X1ezoPC6cr', 'Swift... and patient. You have earned your way across.'],
@@ -118,21 +121,21 @@ const VOICE = {
   volt_intro: ['TX3LPaxmHKxFdv7VOQHJ', "Feel that tingle? That's ten thousand volts saying hello!"],
   magma_intro: ['N2lVS1w4EtoT3dr4eOWO', "You're in my kitchen now. Hope you like it hot!"],
   scrap_intro: ['CYw3kZ02Hs0563khs1Fj', "Ooh, shiny parts! Hold still, I'm collecting!"],
-  tide_intro: ['cgSgspJ2msm6clMCkdW9', "The tide's coming in, sweetie. Sink or swim!"],
+  tide_intro: ['onwK4e9ZLuTAKqWW03F9', "Nothing that sinks this far ever sees the surface again.", TIDE_TONE],
   jared_intro: ['iP95p4xoKVk53GoZ742B', "Store's closed, pal. But hey... hot dogs are on the house!"],
   gate_intro: ['2EiwWnXFnvU5JabPnv8n', 'None pass this gate. Turn back, machine.'],
   overlord_intro: ['nPczCjzI2devNBz1zQrb', 'So. The little machine finally arrives. Kneel.'],
   baron_intro: ['ErXwobaYiN019PkySvjV', "Rivet sent you? Ha! Everything here is for sale... including your spare parts!"],
-  shop_vault: ['MF3mGyEYCl7XYWbV9V6O', "You found every hidden 1-UP? Then take this key. My rival's megastore is open... go teach him a lesson!"],
+  shop_vault: ['MF3mGyEYCl7XYWbV9V6O', "All of them? Take this key. My rival arms the robot masters. Shut him down!"],
   // Rivet, the shopkeeper.
-  shop_welcome: ['MF3mGyEYCl7XYWbV9V6O', "Welcome to Rivet's! Bolts in, goodies out!"],
-  shop_thanks: ['MF3mGyEYCl7XYWbV9V6O', 'Pleasure doing business, sugar!'],
-  shop_broke: ['MF3mGyEYCl7XYWbV9V6O', "Ooh, you're a few bolts short. Go bust some bots!"],
-  shop_full: ['MF3mGyEYCl7XYWbV9V6O', "Whoa there, you can't carry any more of those!"],
-  shop_bye: ['MF3mGyEYCl7XYWbV9V6O', 'Come back soon! Bring bolts!'],
-  pip_intro1: ['MF3mGyEYCl7XYWbV9V6O', "Hey, hero! Saw you flatten that robot master. Look what I've been tinkering on."],
-  pip_intro2: ['MF3mGyEYCl7XYWbV9V6O', "Meet Pip! It has a lamp for the dark, and I can bolt on more gadgets if you bring me bolts."],
-  pip_intro3: ['MF3mGyEYCl7XYWbV9V6O', "Ha! It likes you. Go on, take it along. Come see me for upgrades, sugar!"],
+  shop_welcome: ['MF3mGyEYCl7XYWbV9V6O', "Back in one piece? Good. Let's keep it that way."],
+  shop_thanks: ['MF3mGyEYCl7XYWbV9V6O', "Built from their scrap. Use it well."],
+  shop_broke: ['MF3mGyEYCl7XYWbV9V6O', "Short on bolts. Go bring me back some scrap."],
+  shop_full: ['MF3mGyEYCl7XYWbV9V6O', "You can't carry any more of those. Trust me."],
+  shop_bye: ['MF3mGyEYCl7XYWbV9V6O', "Come back in one piece, UltraGuy."],
+  pip_intro1: ['MF3mGyEYCl7XYWbV9V6O', "UltraGuy! You took down a robot master. I used to keep those machines running... before they turned."],
+  pip_intro2: ['MF3mGyEYCl7XYWbV9V6O', "So I built one for our side. Meet Pip! A lamp for the dark, and room for more gadgets if you bring me bolts."],
+  pip_intro3: ['MF3mGyEYCl7XYWbV9V6O', "Ha! It likes you. Take it along, and come see me for upgrades."],
   overlord_challenge: ['nPczCjzI2devNBz1zQrb', 'Pathetic machine. My armada will blot you from the sky!'],
   overlord_loses: ['nPczCjzI2devNBz1zQrb', 'Impossible... my fleet... destroyed!'],
   toad_challenge: ['IKne3meq5aSn9XLyUdCD', 'Ribbit! You want past me? Hop across my thicket first, tin can. Fill all three lily pads before the time runs out!'],
@@ -372,8 +375,8 @@ if (wanted('creator_a') || wanted('creator')) {
   }
 }
 
-for (const [name, [voice, text]] of Object.entries(VOICE)) {
-  await job('voice', name, () => post(`/text-to-speech/${voice}`, { text, model_id: 'eleven_multilingual_v2' }));
+for (const [name, [voice, text, settings]] of Object.entries(VOICE)) {
+  await job('voice', name, () => post(`/text-to-speech/${voice}`, { text, model_id: 'eleven_multilingual_v2', ...(settings ? { voice_settings: settings } : {}) }));
 }
 for (const [name, [text, seconds]] of Object.entries(SFX)) {
   await job('sfx', name, () => post('/sound-generation', { text, duration_seconds: seconds, prompt_influence: 0.6 }));

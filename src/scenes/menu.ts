@@ -59,6 +59,12 @@ export abstract class MenuScene extends Phaser.Scene {
     }
   }
 
+  /** Inside Rivet's shop (for the shop's back rooms): the shop interior, dimmed so menus read over it. */
+  protected shopBackdrop(dim = 0.55): void {
+    this.add.image(0, 0, 'shop_room').setOrigin(0).setDepth(-20);
+    this.add.rectangle(0, 0, VIEW_W, VIEW_H, 0x05060c, dim).setOrigin(0).setDepth(-15);
+  }
+
   /** A steel-framed glass panel behind a block of menu text (centered on x, y). */
   protected panel(x: number, y: number, w: number, h: number): Phaser.GameObjects.Image {
     return this.add.image(Math.round(x), Math.round(y), uiPanel(this, w, h)).setDepth(-4);

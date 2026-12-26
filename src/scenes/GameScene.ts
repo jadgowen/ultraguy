@@ -28,6 +28,7 @@ import { sfx } from '../sfx';
 import { WEAPONS, WeaponId, WEAPON_ORDER } from '../weapons';
 import { AUTO_GID, PARALLAX, autoIndex, hasEnvArt } from '../envArt';
 import { dialogue, pixelateIn, pixelateOut } from './cutscene';
+import { SCALE as TIDE_SCALE } from '../entities/bosses/Tide';
 import { BOSS_ENCOUNTERS, BOSS_GAMES, CHALLENGE_BOLTS, CHALLENGE_MERCY, Encounter, MINI_ENCOUNTERS, PART_GUARDIANS, Resume, Ret } from './encounters';
 import { Hazards } from './hazards';
 import { Sky } from './sky';
@@ -1821,6 +1822,8 @@ export class GameScene extends Phaser.Scene {
     const kind = this.level.data.boss;
     if (!at || !kind || this.challengeDone || !BOSS_GAMES[kind]) return;
     this.challengeStandIn = this.add.image(at.x, at.y, `${kind}_idle`).setOrigin(0.5, 1).setDepth(5);
+    // Drawn at the size they fight at (TIDE is scaled up in his arena).
+    if (kind === 'tide') this.challengeStandIn.setScale(TIDE_SCALE);
   }
 
   /** Idle frames (where the boss has them), facing you. */

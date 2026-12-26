@@ -83,7 +83,7 @@ export const BOSS_GAMES: Partial<Record<BossKind, Encounter>> = {
   },
   tide: {
     scene: 'trench',
-    lines: () => [{ name: 'TIDE', text: "Down in my trench, the light gives out long before the bottom. Dive, sweetie... if you dare.", portrait: { key: 'tide_idle' }, voice: 'tide_challenge', color: 0x6ab8e8 }],
+    lines: () => [{ name: 'TIDE', text: "My trench drinks the light long before the bottom. Dive... I will be waiting in the dark.", portrait: { key: 'tide_idle' }, voice: 'tide_challenge', color: 0x6ab8e8 }],
   },
   mantis: {
     scene: 'hop',

@@ -9,15 +9,16 @@ import { makeTrenchArt } from './trenchArt';
  * TIDE'S TRENCH: dive to the bottom of a deep-sea trench while Tide hunts you.
  *
  * You sink head-first; LEFT/RIGHT swim, DOWN dives faster, UP slows you. JUMP
- * is a short thruster dash (a moment of safety), FIRE drops a flare that
- * lights the dark around it. Mind the jellyfish, the old sea mines (they blink
+ * is a short thruster dash (a moment of safety), FIRE shoots a flare straight
+ * down: it streaks ahead until it hits the trench wall, sticks there, and
+ * lights the rock around it red. Mind the jellyfish, the old sea mines (they blink
  * and blow when you get close) and the urchins on the rock; grab air bubbles,
  * because your air runs down. The deeper you go, the darker it gets.
  *
  * Tide is a leviathan: his body loops through the dark behind the trench, and
  * then he strikes. His lights glow first where he'll come from: from the side
  * he lunges straight across; deeper down he surges up from below. Reach the
- * vent at the bottom and slip through: he follows you in and jams.
+ * vent in the trench floor and slip through: he follows you in and jams.
  */
 
 const W = VIEW_W;
@@ -30,6 +31,16 @@ const HEARTS = 5;
 const CRUISE = 1.05;
 const SEGMENTS = 14;
 const SEG_GAP = 14;
+/** The trench floor, and the half-width of the vent shaft cut into it. */
+const FLOOR = DEPTH + 30;
+const VENT_HALF = 15;
+/** A flare's speed (world px per step) and how long one burns once stuck. */
+const FLARE_SPEED = 7;
+const FLARE_BURN = 1500;
+/** How far a stuck flare lights the rock. */
+const FLARE_LIGHT = 130;
+/** How far below you a flare is aimed to strike the wall (about the bottom of the view). */
+const FLARE_REACH = 140;
 
 interface Foe {
   kind: 'jelly' | 'mine' | 'bubble' | 'urchin';
@@ -51,7 +62,8 @@ export class TrenchScene extends ModeScene {
   private p = { x: W / 2, y: 0, vx: 0, hp: HEARTS, air: 100, invuln: 0, dash: 0, dashCd: 0, flares: 3, kick: 0 };
   private camY = 0;
   private foes: Foe[] = [];
-  private flares: { x: number; y: number; vy: number; t: number }[] = [];
+  /** Flares: streaking down (side 0), then stuck to the left (-1) or right (1) wall, burning. */
+  private flares: { x: number; y: number; vx: number; side: -1 | 0 | 1; t: number }[] = [];
   private snow: { x: number; y: number; s: number }[] = [];
   private bubbles: { x: number; y: number; t: number }[] = [];
   /** Tide: his body (a chain of points), what he's doing, and his background pass. */
@@ -92,7 +104,21 @@ export class TrenchScene extends ModeScene {
       const choke = Math.max(0, Math.sin(y / 520 + seed * 3)) ** 6;
       let width = 210 - choke * 110 + Math.sin(y / 61 + seed) * 14;
       if (y < 200) width = 300; // a wide mouth at the top
-      if (y > DEPTH - 160) width = 120 + (DEPTH - y) * 0.6; // funnel into the vent
+      if (y > DEPTH - 160) {
+        // Funnel into a bowl over the vent, centered.
+        const k = (y - (DEPTH - 160)) / (FLOOR - (DEPTH - 160));
+        const c = center + (W / 2 - center) * Math.min(1, k * 1.4);
+        width = Math.max(70, width + (70 - width) * Math.min(1, k));
+        if (y >= FLOOR) {
+          // Below the floor, only the vent shaft is open.
+          this.wallL.push(W / 2 - VENT_HALF);
+          this.wallR.push(W / 2 + VENT_HALF);
+          continue;
+        }
+        this.wallL.push(Math.max(8, c - width / 2));
+        this.wallR.push(Math.min(W - 8, c + width / 2));
+        continue;
+      }
       this.wallL.push(Math.max(8, center - width / 2));
       this.wallR.push(Math.min(W - 8, center + width / 2));
     }
@@ -182,7 +208,12 @@ export class TrenchScene extends ModeScene {
     }
     if (c.justPressed('fire') && p.flares > 0) {
       p.flares--;
-      this.flares.push({ x: p.x, y: p.y + 8, vy: 0.4, t: 300 });
+      // Down and a little toward a wall (the side you're steering to, or the nearer one),
+      // so it strikes the rock about a screen below you and lights what's coming.
+      const [fl, fr] = this.walls(p.y + FLARE_REACH);
+      const dir = ix || (p.x - fl < fr - p.x ? -1 : 1);
+      const tx = dir < 0 ? fl : fr;
+      this.flares.push({ x: p.x, y: p.y + 10, vx: (tx - p.x) / (FLARE_REACH / FLARE_SPEED), side: 0, t: 0 });
       sfx.flame();
     }
     if (p.invuln > 0) p.invuln--;
@@ -193,11 +224,7 @@ export class TrenchScene extends ModeScene {
     this.camY = p.y - VIEW_Y;
     this.stepFoes();
     this.stepTide();
-    for (const f of this.flares) {
-      f.y += f.vy;
-      f.t--;
-    }
-    this.flares = this.flares.filter((f) => f.t > 0);
+    this.stepFlares();
     for (const b of this.bubbles) {
       b.y -= 0.7;
       b.x += Math.sin((b.t + b.y) / 8) * 0.3;
@@ -209,6 +236,30 @@ export class TrenchScene extends ModeScene {
       this.attack = null;
       this.banner.setText('THE VENT!');
     }
+  }
+
+  /** Flares streak straight down until they meet the rock (or the floor), then stick and burn. */
+  private stepFlares(): void {
+    for (const f of this.flares) {
+      if (f.side === 0) {
+        f.y += FLARE_SPEED;
+        f.x += f.vx;
+        f.t++;
+        const [l, r] = this.walls(f.y);
+        const hitL = f.x <= l + 2;
+        const hitR = f.x >= r - 2;
+        if (hitL || hitR || f.y >= FLOOR - 4 || f.t > 220) {
+          f.side = hitL ? -1 : hitR ? 1 : f.x < W / 2 ? -1 : 1;
+          if (!hitL && !hitR && f.y < FLOOR - 4) f.side = f.x - l < r - f.x ? -1 : 1; // (it drifts to the nearer wall)
+          if (f.side < 0 && f.y < FLOOR - 4) f.x = l + 2;
+          if (f.side > 0 && f.y < FLOOR - 4) f.x = r - 2;
+          if (f.y >= FLOOR - 4) f.y = FLOOR - 4;
+          f.t = FLARE_BURN;
+          sfx.tick();
+        }
+      } else f.t--;
+    }
+    this.flares = this.flares.filter((f) => f.side === 0 || f.t > 0);
   }
 
   private hurt(drowning = false): void {
@@ -369,7 +420,7 @@ export class TrenchScene extends ModeScene {
     p.y += 0.8;
     p.x += (W / 2 - p.x) * 0.05;
     this.camY = p.y - VIEW_Y;
-    const ventY = DEPTH + 30;
+    const ventY = FLOOR;
     if (this.ending < 30) this.lineUp(W / 2, ventY - 260, 0, -1);
     else if (this.ending < 70) this.steer(W / 2 + Math.sin(this.ending / 5) * 4, ventY - 260 + (this.ending - 30) * 6);
     else if (this.ending === 70) {
@@ -445,19 +496,35 @@ export class TrenchScene extends ModeScene {
       if ((wy / 4) % 9 === 0) g.fillStyle(0x000000, 0.25).fillRect(0, sy, l - 6, 1).fillRect(r + 6, sy, W - r, 1);
       // Kelp and glowing coral at intervals along the edges.
       const hsh = Math.sin(wy * 12.9898) * 43758.5453;
-      const v = hsh - Math.floor(hsh);
+      const v = wy >= FLOOR ? 0.5 : hsh - Math.floor(hsh); // (no kelp or coral down the vent shaft)
       if (v < 0.05) for (let i = 0; i < 18; i++) g.fillStyle(0x2e7a34, 0.8).fillRect(l - 2 + Math.sin(this.frame / 30 + i / 3 + wy) * 3 + i * 0.3, sy - i * 2, 2, 2);
       if (v > 0.96) {
         g.fillStyle(0xff7aa8).fillRect(r + 2, sy - 2, 3, 3);
         fx.fillStyle(0xff7aa8, 0.25).fillCircle(r + 3, sy, 5);
       }
     }
-    // The vent at the bottom.
-    const ventY = DEPTH + 30 - cy;
+    // The vent: a narrow shaft down through the trench floor, black inside, a hot glow far below.
+    const ventY = FLOOR - cy;
     if (ventY < H + 40) {
-      g.fillStyle(0x020408).fillEllipse(W / 2, ventY + 20, 90, 30);
-      fx.fillStyle(0xff8a2a, 0.3 + Math.sin(this.frame / 6) * 0.1).fillEllipse(W / 2, ventY + 14, 70, 16);
-      for (let i = 0; i < 4; i++) fx.fillStyle(0xffe14a, 0.4).fillRect(W / 2 - 20 + i * 12, ventY + 8 - ((this.frame * 2 + i * 9) % 30), 2, 2);
+      const shade = Math.max(0, 1 - k * 0.8);
+      const rock = Phaser.Display.Color.GetColor(30 * shade + 10, 44 * shade + 12, 60 * shade + 18);
+      // The floor: rock across the bottom of the bowl, with a lit lip; the shaft cut through it.
+      const [bl, br] = this.walls(FLOOR - 1);
+      g.fillStyle(rock).fillRect(0, ventY, W / 2 - VENT_HALF, H).fillRect(W / 2 + VENT_HALF, ventY, W, H);
+      g.fillStyle(Phaser.Display.Color.GetColor(110 * shade + 20, 150 * shade + 26, 170 * shade + 30)).fillRect(bl - 1, ventY, W / 2 - VENT_HALF - bl + 1, 1).fillRect(W / 2 + VENT_HALF, ventY, br - W / 2 - VENT_HALF + 1, 1);
+      for (let i = 0; i < 9; i++) g.fillStyle(0x000000, 0.3).fillRect(bl + 6 + i * ((br - bl - 12) / 9), ventY + 3 + (i % 3) * 4, 3, 1);
+      // The shaft: solid black, its rims chipped.
+      g.fillStyle(0x000000).fillRect(W / 2 - VENT_HALF, ventY, VENT_HALF * 2, H);
+      g.fillStyle(0x0a0c12).fillRect(W / 2 - VENT_HALF - 2, ventY, 2, H).fillRect(W / 2 + VENT_HALF, ventY, 2, H);
+      // Heat rising out of it: a dull glow down the shaft and a few embers.
+      const glow = 0.22 + Math.sin(this.frame / 6) * 0.06;
+      // (Faint at the mouth, warmer the deeper you look, narrowing to a seam of heat.)
+      for (let i = 0; i < 80; i++) {
+        const half = Math.max(4, VENT_HALF - 3 - i * 0.18);
+        fx.fillStyle(0xff5a12, glow * 0.5 * Math.min(1, i / 48)).fillRect(W / 2 - half, ventY + 4 + i * 3, half * 2, 3);
+      }
+      fx.fillStyle(0xff8a2a, glow).fillEllipse(W / 2, ventY + 2, VENT_HALF * 2 + 4, 6);
+      for (let i = 0; i < 3; i++) fx.fillStyle(0xffe14a, 0.45).fillRect(W / 2 - 8 + i * 7, ventY + 20 - ((this.frame * 1.5 + i * 11) % 34), 1, 2);
     }
     // Things in the trench.
     for (const f of this.foes) {
@@ -478,8 +545,22 @@ export class TrenchScene extends ModeScene {
       }
     }
     for (const f of this.flares) {
-      this.put('tr_flare', f.x, f.y - cy, { depth: 3, rot: Math.sin(f.t / 10) * 0.3 });
-      fx.fillStyle(0xff5a3a, 0.35 + Math.random() * 0.1).fillCircle(f.x, f.y - cy - 4, 6);
+      const sy = f.y - cy;
+      if (f.side === 0) {
+        // Streaking down, a red trail behind it.
+        this.put('tr_flare', f.x, sy, { depth: 3, rot: Math.PI - Math.atan2(f.vx, FLARE_SPEED) });
+        for (let i = 1; i < 6; i++) fx.fillStyle(0xff3a2a, 0.3 - i * 0.05).fillCircle(f.x - f.vx * i * 0.85, sy - i * 6, 3 - i * 0.4);
+        continue;
+      }
+      if (sy < -FLARE_LIGHT || sy > H + FLARE_LIGHT) continue;
+      // Stuck in the rock, angled out from the wall, burning red; it gutters near the end.
+      const life = Math.min(1, f.t / 120);
+      const flick = (0.85 + Math.random() * 0.15) * life;
+      this.put('tr_flare', f.x, sy, { depth: 3, rot: f.side * (Math.PI / 2 + 0.5) });
+      // A soft red glow: many faint rings, brighter toward the flare.
+      for (let i = 0; i < 8; i++) fx.fillStyle(0xff2a1a, 0.028 * flick).fillCircle(f.x, sy, FLARE_LIGHT * (1 - i * 0.11));
+      fx.fillStyle(0xff5a3a, 0.2 * flick).fillCircle(f.x, sy, 22);
+      fx.fillStyle(0xffd0a0, 0.6 * flick).fillCircle(f.x - f.side * 3, sy, 3);
     }
     for (const b of this.bubbles) g.lineStyle(1, 0xbfe6ff, Math.min(1, b.t / 20)).strokeCircle(b.x, b.y - cy, 1.5);
     // Tide: his segments and head, his lights glowing (brightest while he winds up).
@@ -530,9 +611,9 @@ export class TrenchScene extends ModeScene {
     const alpha = Math.min(0.92, 0.1 + k * 1.1);
     dark.fill(0x01040a, alpha);
     const lights: [number, number, number][] = [[p.x, VIEW_Y + 26, 70], [p.x, VIEW_Y, 36]];
-    for (const f of this.flares) lights.push([f.x, f.y - cy, 86]);
+    for (const f of this.flares) lights.push(f.side === 0 ? [f.x, f.y - cy, 30] : [f.x, f.y - cy, FLARE_LIGHT * Math.min(1, f.t / 120)]);
     for (const f of this.foes) if (!f.dead && (f.kind === 'jelly' || f.kind === 'bubble') && Math.abs(f.y - cy - H / 2) < H) lights.push([f.x, f.y - cy, 22]);
-    if (ventY < H + 40) lights.push([W / 2, ventY + 14, 70]);
+    if (ventY < H + 40) lights.push([W / 2, ventY, 46]);
     for (const [x, y, r] of lights) dark.erase(this.lightImg.setScale((r * 2) / 128), x, y);
     this.drawHud();
   }

@@ -86,7 +86,7 @@ export class JukeboxScene extends MenuScene {
 
   create(): void {
     this.initMenu();
-    this.backdrop('city', 0.75);
+    this.shopBackdrop();
     this.backKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.BACKSPACE);
     this.pick = 0;
     this.top = 0;

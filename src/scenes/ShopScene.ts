@@ -37,7 +37,7 @@ const WARES = [...SHOP_ITEMS.map((i) => (i.id === 'oneup' || i.id === 'etank' ? 
 
 /** Where Rivet stands (feet, behind the counter) and the speech bubble's box. */
 const RIVET = { x: 58, y: 186 };
-const BUBBLE = { x: 84, y: 92, w: 122, h: 36 };
+const BUBBLE = { x: 84, bottom: 128, w: 122 };
 /** Characters a bubble line holds. */
 const BUBBLE_CHARS = 19;
 
@@ -56,6 +56,7 @@ export class ShopScene extends MenuScene {
   private talkT = 0;
   private wares: { img: Phaser.GameObjects.Image; y: number }[] = [];
   private glow!: Phaser.GameObjects.Graphics;
+  private bubble!: Phaser.GameObjects.Graphics;
   private backKey!: Phaser.Input.Keyboard.Key;
   private leaving = 0;
 
@@ -89,13 +90,9 @@ export class ShopScene extends MenuScene {
     this.add.image(4, 168, 'shop_counter2').setOrigin(0, 0).setDepth(-7);
     pixelText(this, 106, 198, 'OPEN', { ...small, color: '#fff1e0' }).setOrigin(0.5, 0).setDepth(-6);
 
-    // Speech bubble, its tail pointing down at Rivet.
-    const b = this.add.graphics().setDepth(-6);
-    b.fillStyle(0x1a1428).fillRoundedRect(BUBBLE.x - 1, BUBBLE.y - 1, BUBBLE.w + 2, BUBBLE.h + 2, 6);
-    b.fillTriangle(BUBBLE.x + 6, BUBBLE.y + BUBBLE.h - 2, BUBBLE.x + 18, BUBBLE.y + BUBBLE.h - 2, RIVET.x + 12, RIVET.y - 46);
-    b.fillStyle(0xfff1e0).fillRoundedRect(BUBBLE.x, BUBBLE.y, BUBBLE.w, BUBBLE.h, 5);
-    b.fillTriangle(BUBBLE.x + 8, BUBBLE.y + BUBBLE.h - 1, BUBBLE.x + 16, BUBBLE.y + BUBBLE.h - 1, RIVET.x + 13, RIVET.y - 48);
-    this.say = pixelText(this, BUBBLE.x + 5, BUBBLE.y + 5, '', { ...small, color: '#1a1428' }).setDepth(-5);
+    // Speech bubble (drawn to fit each line Rivet says), its tail pointing down at him.
+    this.bubble = this.add.graphics().setDepth(-6);
+    this.say = pixelText(this, BUBBLE.x + 5, BUBBLE.bottom, '', { ...small, color: '#1a1428' }).setDepth(-5);
 
     // The price list.
     this.panel(317, 115, 200, 178);
@@ -115,7 +112,7 @@ export class ShopScene extends MenuScene {
     this.blurb = pixelText(this, VIEW_W / 2, 217, '', { ...small, color: '#5ef0c8' }).setOrigin(0.5, 0);
     pixelText(this, VIEW_W / 2, 229, 'UP/DOWN choose   ENTER/Z buy   BKSP leave', small).setOrigin(0.5, 0);
     this.refresh();
-    this.speak("Welcome to Rivet's! Bolts in, goodies out!", 'shop_welcome');
+    this.speak("Back in one piece? Good. Let's keep it that way.", 'shop_welcome');
   }
 
   /** A row's text: the name, then its cost and how many you hold, in columns. */
@@ -175,6 +172,15 @@ export class ShopScene extends MenuScene {
       else lines[lines.length - 1] = line ? `${line} ${word}` : word;
     }
     this.say.setText(lines.join('\n'));
+    // Size the bubble to the lines, growing up from its foot.
+    const h = lines.length * 9 + 9;
+    const y = BUBBLE.bottom - h;
+    const g = this.bubble.clear();
+    g.fillStyle(0x1a1428).fillRoundedRect(BUBBLE.x - 1, y - 1, BUBBLE.w + 2, h + 2, 6);
+    g.fillTriangle(BUBBLE.x + 6, BUBBLE.bottom - 2, BUBBLE.x + 18, BUBBLE.bottom - 2, RIVET.x + 12, RIVET.y - 46);
+    g.fillStyle(0xfff1e0).fillRoundedRect(BUBBLE.x, y, BUBBLE.w, h, 5);
+    g.fillTriangle(BUBBLE.x + 8, BUBBLE.bottom - 1, BUBBLE.x + 16, BUBBLE.bottom - 1, RIVET.x + 13, RIVET.y - 48);
+    this.say.setY(y + 5);
     const ms = voice ? playVoice(this, voice) : 0;
     this.talkT = Math.max(40, Math.round((ms / 1000) * 60) || text.length * 2);
   }
@@ -215,7 +221,7 @@ export class ShopScene extends MenuScene {
     if (this.selected === PIP_ROW) {
       if (!pipUnlocked(loadSave())) {
         sfx.tick();
-        this.speak("Shh, it's a surprise! Beat a boss and come see me.");
+        this.speak("I'm building something for you. Beat a boss and come see me.");
         return false;
       }
       sfx.select();
@@ -231,10 +237,10 @@ export class ShopScene extends MenuScene {
       const r = buyJukebox();
       if (r === 'ok') {
         sfx.pickup();
-        this.speak('One jukebox! Pick a tune, any tune you have heard.', 'shop_thanks');
+        this.speak('One jukebox. It plays anything you have heard out there.');
       } else {
         sfx.hurt();
-        this.speak("Ooh, you're a few bolts short. Go bust some bots!", 'shop_broke');
+        this.speak('Short on bolts. Go bring me back some scrap.', 'shop_broke');
       }
       this.refresh();
       return false;
@@ -243,11 +249,11 @@ export class ShopScene extends MenuScene {
       const secret = secretProgress();
       if (secret.found < secret.total) {
         sfx.tick();
-        this.speak(`Psst... a 1-UP hides in every stage. Find all ${secret.total} for a secret!`);
+        this.speak(`A 1-UP hides in every stage. Find all ${secret.total} and I'll tell you a secret.`);
         return false;
       }
       sfx.pickup();
-      this.speak("Found them all? Take this key to my rival's megastore. Teach him a lesson!", 'shop_vault');
+      this.speak('All of them? Take this key. My rival arms the robot masters. Shut him down!', 'shop_vault');
       this.time.delayedCall(3200, () => this.scene.start('game', { stage: 'vault' }));
       this.leaving = 999; // (the delayed call takes over)
       return false;
@@ -259,19 +265,19 @@ export class ShopScene extends MenuScene {
     const beaten = ALL_BOSS_STAGES.filter((id) => loadSave().cleared.includes(id)).length;
     if (beaten < item.unlock) {
       sfx.tick();
-      this.speak('Still on order! Beat a few more bosses and I will have it in.');
+      this.speak('Still salvaging the parts. Beat a few more bosses.');
       return false;
     }
     const result = buy(item.id);
     if (result === 'ok') {
       sfx.pickup();
-      this.speak('Pleasure doing business, sugar!', 'shop_thanks');
+      this.speak('Built from their scrap. Use it well.', 'shop_thanks');
     } else if (result === 'broke') {
       sfx.hurt();
-      this.speak("Ooh, you're a few bolts short. Go bust some bots!", 'shop_broke');
+      this.speak('Short on bolts. Go bring me back some scrap.', 'shop_broke');
     } else {
       sfx.tick();
-      this.speak("Whoa there, you can't carry any more of those!", 'shop_full');
+      this.speak("You can't carry any more of those. Trust me.", 'shop_full');
     }
     this.refresh();
     return false;
@@ -279,7 +285,7 @@ export class ShopScene extends MenuScene {
 
   private leave(): void {
     sfx.select();
-    this.speak('Come back soon! Bring bolts!', 'shop_bye');
+    this.speak('Come back in one piece, UltraGuy.', 'shop_bye');
     this.leaving = 70;
   }
 }
